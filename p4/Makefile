@@ -12,10 +12,12 @@ PYTHONPATH := "${XILINX_VIVADO}/tps/lib/python3.8:${PYTHONPATH}"
 SRC := scitra
 INGRESS_CLASSIFIER_SRC := ${SRC}/ingress_classifier.p4 \
 	${SRC}/include/limits.p4 \
-	${SRC}/include/headers.p4
+	${SRC}/include/headers.p4 \
+	${SRC}/include/cpu_header.p4
 INGRESS_TRANSLATOR_SRC := ${SRC}/ingress_translator.p4 \
 	${SRC}/include/headers.p4 \
-	${SRC}/include/address_mapping.p4
+	${SRC}/include/address_mapping.p4 \
+	${SRC}/include/cpu_header.p4
 EGRESS_TRANSLATOR_SRC := ${SRC}/egress_translator.p4 \
 	${SRC}/include/limits.p4 \
 	${SRC}/include/headers.p4 \

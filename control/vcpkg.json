@@ -1,0 +1,51 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "scitra-alveo",
+  "version-semver": "0.1.0",
+  "dependencies": [
+    {
+      "name": "boost-algorithm",
+      "version>=": "1.83.0"
+    },
+    {
+      "name": "boost-asio",
+      "version>=": "1.83.0"
+    },
+    {
+      "name": "boost-beast",
+      "version>=": "1.83.0"
+    },
+    {
+      "name": "boost-json",
+      "version>=": "1.83.0"
+    },
+    {
+      "name": "boost-smart-ptr",
+      "version>=": "1.83.0"
+    },
+    {
+      "name": "c-ares",
+      "version>=": "1.27.0"
+    },
+    {
+      "name": "grpc",
+      "version>=": "1.51.1"
+    },
+    {
+      "name": "protobuf",
+      "version>=": "3.21.12"
+    },
+    {
+      "name": "re2",
+      "version>=": "2025-08-12"
+    },
+    {
+      "name": "libcap",
+      "version>=": "2.69"
+    },
+    {
+      "name": "libsystemd",
+      "version>=": "256.2"
+    }
+  ]
+}

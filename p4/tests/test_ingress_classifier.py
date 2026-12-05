@@ -7,6 +7,7 @@ from scapy.layers.inet6 import ICMPv6EchoReply, IPv6
 from scapy.layers.l2 import ARP, Ether
 from scapy.packet import Raw
 from scapy_scion.layers.scion import SCION, UDP, HopField, InfoField, SCIONPath
+from sim.cpu_header import CPU_PORT
 
 CNT_DROPPED = 0
 CNT_OTHER = 1
@@ -114,6 +115,26 @@ class IngrClassifierTest(base.BMVitisP4TestCase):
         out, out_meta = self.runtime.send_packets([in_pkt], [in_meta])
         self.assertEqual(len(out[0]), 0, "packet should have been dropped")
         self.assertEqual(self.runtime.counter_read("cnt_packets", CNT_DROPPED), 1)
+
+    @base.dump_log_on_fail
+    def test_drop_cpu_port(self):
+        """Packets from the network addressed to the control program's port must be dropped"""
+        in_pkts = [None, None]
+        in_pkts[0] = Ether(dst="00:00:00:00:00:01", src="00:00:00:00:00:02")
+        in_pkts[0] /= IP(dst="10.0.0.1", src="10.0.0.2")
+        in_pkts[0] /= UDP(dport=CPU_PORT, sport=44000) / Raw(b"payload")
+        in_pkts[1] = Ether(dst="00:00:00:00:00:01", src="00:00:00:00:00:02")
+        in_pkts[1] /= IPv6(dst="fd00:f00d:cafe::1", src="fd00:f00d:cafe::2")
+        in_pkts[1] /= UDP(dport=CPU_PORT, sport=44000) / Raw(b"payload")
+        in_pkts = [Ether(bytes(pkt)) for pkt in in_pkts]
+        in_meta = [{"metadata_t.tuser_size": len(pkt)} for pkt in in_pkts]
+
+        self.program_tables()
+        out_pkts, _ = self.runtime.send_packets(in_pkts, in_meta)
+        self.assertEqual(len(out_pkts), len(in_pkts))
+        for out in out_pkts:
+            self.assertEqual(len(out), 0, "packet should have been dropped")
+        self.assertEqual(self.runtime.counter_read("cnt_packets", CNT_DROPPED), 2)
 
     @base.dump_log_on_fail
     def test_static_ports(self):

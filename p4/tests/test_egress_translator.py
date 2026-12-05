@@ -468,9 +468,9 @@ class EgrTranslatorTest(base.BMVitisP4TestCase):
         in_pkt = Ether(bytes(ether / ipv6 / payload))
         in_meta = {"metadata_t.tuser_size": len(in_pkt)}
 
-        expected = Ether(dst=ether.src, src=ether.dst) / IPv6(src=src_ip, dst=src_ip, fl=1)
+        expected = Ether(dst=ether.src, src=ether.dst) / IPv6(src=dst_ip, dst=src_ip, fl=1)
         expected /= UDP(sport=src_port, dport=CPU_PORT, chksum=0)
-        expected /= CPUMetadata(reason=TO_CPU_REASON_EGRESS_NEW_FLOW) / payload
+        expected /= CPUMetadata(reason=TO_CPU_REASON_EGRESS_NEW_FLOW, next_hdr=17) / payload
         expected = Ether(bytes(expected))
 
         out, out_meta = self.runtime.send_packets([in_pkt], [in_meta])
@@ -498,9 +498,9 @@ class EgrTranslatorTest(base.BMVitisP4TestCase):
         in_pkt = Ether(bytes(ether / ipv6 / payload))
         in_meta = {"metadata_t.tuser_size": len(in_pkt)}
 
-        expected = Ether(dst=ether.src, src=ether.dst) / IPv6(src=src_ip, dst=src_ip, fl=1)
+        expected = Ether(dst=ether.src, src=ether.dst) / IPv6(src=dst_ip, dst=src_ip, fl=1)
         expected /= UDP(sport=src_port, dport=CPU_PORT, chksum=0)
-        expected /= CPUMetadata(reason=TO_CPU_REASON_EGRESS_NEW_FLOW) / payload
+        expected /= CPUMetadata(reason=TO_CPU_REASON_EGRESS_NEW_FLOW, next_hdr=6) / payload
         expected = Ether(bytes(expected))
 
         out, out_meta = self.runtime.send_packets([in_pkt], [in_meta])
@@ -545,14 +545,15 @@ class EgrTranslatorTest(base.BMVitisP4TestCase):
         out_pkt = Ether(dst=br_mac, src=ether.src)
         out_pkt /= IPv6(src=src_ip, dst=br_ip)
         out_pkt /= UDP(sport=0, dport=br_port, chksum=0) / scion
-        to_cpu = Ether(dst=ether.src, src=ether.dst) / IPv6(src=src_ip, dst=src_ip, hlim=255)
+        to_cpu = Ether(dst=ether.src, src=ether.dst) / IPv6(src=dst_ip, dst=src_ip, hlim=255)
         to_cpu /= UDP(sport=0, dport=CPU_PORT, chksum=0)
         expected = [
             Ether(bytes(out_pkt / SCMP(message=ScmpPacketTooBig(mtu=1280), chksum=0))),
             Ether(bytes(out_pkt / SCMP(message=ScmpEchoRequest(id=5, seq=0), chksum=0))),
             Ether(bytes(out_pkt / SCMP(message=ScmpEchoReply(id=5, seq=0), chksum=0))),
             Ether(bytes(
-                to_cpu / CPUMetadata(reason=TO_CPU_REASON_EGRESS_ICMP) / ICMPv6ND_NA(cksum=0))),
+                to_cpu / CPUMetadata(reason=TO_CPU_REASON_EGRESS_ICMP, next_hdr=58)
+                / ICMPv6ND_NA(cksum=0))),
 
         ]
         exp_dest = [0, 0, 0, 1]

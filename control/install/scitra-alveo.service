@@ -1,0 +1,17 @@
+[Unit]
+Description=Scitra-Alveo SCION-IP translator control program
+After=network-online.target scion-daemon.service
+BindsTo=scion-daemon.service
+StartLimitBurst=1
+StartLimitInterval=1s
+
+[Install]
+WantedBy=multi-user.target
+
+[Service]
+Type=notify
+Restart=on-failure
+# Runs as root since the PCIe BAR in sysfs is only accessible to root. All
+# capabilities except CAP_NET_ADMIN and CAP_NET_RAW are dropped after the
+# device has been opened.
+ExecStart=/usr/bin/scitra-alveo --daemon --config /etc/scion/scitra-alveo.conf

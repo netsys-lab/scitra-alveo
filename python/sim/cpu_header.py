@@ -18,7 +18,8 @@ class CPUMetadata(Packet):
 
     fields_desc = [
         ByteField("reason", default=0),
-        BitField("reserved", size=24, default=0),
+        ByteField("next_hdr", default=0),
+        BitField("reserved", size=16, default=0),
     ]
 
 

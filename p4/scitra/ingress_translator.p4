@@ -511,15 +511,12 @@ control IngrTransProcessing(
     }
 
     // Encapsulate in UDP and divert to controller
+    // The IPv6 addresses have already been translated at this point: The source
+    // is the remote host and the destination is the local host, as expected by
+    // the control program.
     action scmpToCPU() {
-        mac_addr_t temp = hdr.ether.dst;
-        hdr.ether.dst = hdr.ether.src;
-        hdr.ether.src = temp;
-
         hdr.ipv6.next_hdr = IP_PROTO_UDP;
         hdr.ipv6.payload_len = hdr.ipv6.payload_len + UDP_HDR_SIZE_BYTES + CPU_HDR_SIZE_BYTES;
-
-        hdr.ipv6.dst = hdr.ipv6.src;
 
         hdr.outer_udp.setValid();
         hdr.outer_udp.src = 0;
@@ -528,7 +525,7 @@ control IngrTransProcessing(
         hdr.outer_udp.chksum = 0;
 
         hdr.cpu.setValid();
-        hdr.cpu = { TO_CPU_REASON_INGRESS_SCMP, 0 };
+        hdr.cpu = { TO_CPU_REASON_INGRESS_SCMP, IP_PROTO_SCMP, 0 };
 
         meta.tuser_size = meta.tuser_size + UDP_HDR_SIZE_BYTES + CPU_HDR_SIZE_BYTES;
 
@@ -684,7 +681,9 @@ control IngrTransProcessing(
 
             if (hdr.udp.isValid()) {
                 hdr.ipv6.next_hdr = IP_PROTO_UDP;
-                hdr.udp.chksum = 0; // not checked by host
+                // Not checked by the host (CHECKSUM_UNNECESSARY), but Linux drops IPv6/UDP
+                // with a zero checksum unless the socket sets UDP_NO_CHECK6_RX.
+                hdr.udp.chksum = 0xffff;
                 cntTranslated.count(CNT_UDP);
             } else if (hdr.tcp.isValid()) {
                 hdr.ipv6.next_hdr = IP_PROTO_TCP;

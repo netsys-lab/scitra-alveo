@@ -303,9 +303,14 @@ control EgrTransProcessing(
         hdr.ether.dst = hdr.ether.src;
         hdr.ether.src = temp;
 
+        // Swap addresses so the packet is delivered to the local host and the
+        // control program learns the original destination from the source.
+        ip_proto_t orig_next_hdr = hdr.ipv6.next_hdr;
+        bit<128> orig_dst = hdr.ipv6.dst;
         hdr.ipv6.next_hdr = IP_PROTO_UDP;
         hdr.ipv6.payload_len = hdr.ipv6.payload_len + UDP_HDR_SIZE_BYTES + CPU_HDR_SIZE_BYTES;
         hdr.ipv6.dst = hdr.ipv6.src;
+        hdr.ipv6.src = orig_dst;
 
         hdr.outer_udp.setValid();
         hdr.outer_udp.src = meta.l4_src_port;
@@ -314,7 +319,7 @@ control EgrTransProcessing(
         hdr.outer_udp.chksum = 0;
 
         hdr.cpu.setValid();
-        hdr.cpu = { TO_CPU_REASON_EGRESS_NEW_FLOW, 0 };
+        hdr.cpu = { TO_CPU_REASON_EGRESS_NEW_FLOW, orig_next_hdr, 0 };
 
         not_translated = 1;
     }
@@ -506,9 +511,14 @@ control EgrTransProcessing(
         hdr.ether.dst = hdr.ether.src;
         hdr.ether.src = temp;
 
+        // Swap addresses so the packet is delivered to the local host and the
+        // control program learns the original destination from the source.
+        ip_proto_t orig_next_hdr = hdr.ipv6.next_hdr;
+        bit<128> orig_dst = hdr.ipv6.dst;
         hdr.ipv6.next_hdr = IP_PROTO_UDP;
         hdr.ipv6.payload_len = hdr.ipv6.payload_len + UDP_HDR_SIZE_BYTES + CPU_HDR_SIZE_BYTES;
         hdr.ipv6.dst = hdr.ipv6.src;
+        hdr.ipv6.src = orig_dst;
 
         hdr.outer_udp.setValid();
         hdr.outer_udp.src = meta.l4_src_port;
@@ -517,7 +527,7 @@ control EgrTransProcessing(
         hdr.outer_udp.chksum = 0;
 
         hdr.cpu.setValid();
-        hdr.cpu = { TO_CPU_REASON_EGRESS_ICMP, 0 };
+        hdr.cpu = { TO_CPU_REASON_EGRESS_ICMP, orig_next_hdr, 0 };
 
         not_translated = 1;
     }

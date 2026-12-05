@@ -306,7 +306,7 @@ class IngrTranslatorTest(base.BMVitisP4TestCase):
             fl=in_pkt[0].fl,
             hlim=8
         ) / UDP(
-            sport=32000, dport=80, chksum=0
+            sport=32000, dport=80, chksum=0xffff
         ) / payload
 
         self.program_tables()
@@ -355,7 +355,7 @@ class IngrTranslatorTest(base.BMVitisP4TestCase):
             dst=dst_ip,
             fl=scion.fl,
             hlim=8)
-        out_exp /= UDP(sport=32000, dport=80, chksum=0) / payload
+        out_exp /= UDP(sport=32000, dport=80, chksum=0xffff) / payload
 
         self.program_tables()
         out, meta = self.runtime.send_packets([in_pkt], [in_meta])
@@ -398,13 +398,13 @@ class IngrTranslatorTest(base.BMVitisP4TestCase):
             "metadata_t.payload_chksum": ones_complement_sum16(bytes(in_pkt[UDP]))
         }
 
-        out_exp = Ether(dst=ether.src, src=ether.dst) / IPv6(
+        out_exp = Ether(dst=ether.dst, src=ether.src) / IPv6(
             src=src_ip,
-            dst=src_ip,
+            dst=dst_ip,
             fl=scion.fl,
             hlim=8)
         out_exp /= UDP(sport=0, dport=CPU_PORT, chksum=0)
-        out_exp /= CPUMetadata(reason=TO_CPU_REASON_INGRESS_SCMP) / scmp
+        out_exp /= CPUMetadata(reason=TO_CPU_REASON_INGRESS_SCMP, next_hdr=202) / scmp
 
         self.program_tables()
         out, meta = self.runtime.send_packets([in_pkt], [in_meta])

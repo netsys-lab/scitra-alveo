@@ -3,5 +3,6 @@
         "${workspaceFolder}/python/",
         "${workspaceFolder}/python/scapy-scion-int/",
         "${env:XILINX_VIVADO}/tps/lib/python3.8"
-    ]
+    ],
+    "cmake.sourceDirectory": "/home/lschulz/projects/workspace/scitra-alveo/control"
 }

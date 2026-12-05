@@ -12,10 +12,17 @@ const to_cpu_reason_t TO_CPU_REASON_EGRESS_SCMP = 2;
 const to_cpu_reason_t TO_CPU_REASON_EGRESS_ICMP = 3;
 const to_cpu_reason_t TO_CPU_REASON_EGRESS_NEW_FLOW = 4;
 
+// Header prepended to packets that are sent to the control program.
+// The IPv6 header of such packets is rewritten so that the destination is the
+// local host and the source is the remote host, i.e., the original destination
+// of egress packets and the original source of ingress packets. The original
+// next header value of the IPv6 header (egress) or SCION header (ingress) is
+// preserved in next_hdr.
 header cpu_h
 {
     to_cpu_reason_t reason;
-    bit<24>         reserved;
+    bit<8>          next_hdr;
+    bit<16>         reserved;
 };
 
 #endif // _CPU_HEADER_GUARD
