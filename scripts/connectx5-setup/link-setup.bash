@@ -3,9 +3,9 @@
 set -euo pipefail
 
 MST_DEV="/dev/mst/mt4119_pciconf1"
-IFACE="enp129s0np0"
-FEC_MODE="RS"        # match whatever RS-FEC sub-mode is enabled on the CMAC
-LINK_TIMEOUT=10      # seconds to wait for carrier before giving up
+IFACE="eno1np0"
+FEC_MODE="rs"        # match whatever RS-FEC sub-mode is enabled on the CMAC
+LINK_TIMEOUT=30      # seconds to wait for carrier before giving up
 POLL_INTERVAL=1      # seconds between carrier checks
 
 if [[ $EUID -ne 0 ]]; then
@@ -32,6 +32,17 @@ wait_for_carrier() {
     return 1
 }
 
+fail_no_link() {
+    echo >&2
+    echo "Link on $IFACE did not come up within ${LINK_TIMEOUT}s." >&2
+    echo "Current mlxlink status for diagnosis:" >&2
+    mlxlink -d "$MST_DEV" >&2 || true
+    echo >&2
+    echo "Common causes: DAC not seated, CMAC not running the same FEC mode" >&2
+    echo "as FEC_MODE=$FEC_MODE, or cable too long for a forced (non-LT) link." >&2
+    exit 1
+}
+
 echo "==> Ensuring MST driver is running"
 mst start || true
 
@@ -42,33 +53,42 @@ if [[ ! -e "$MST_DEV" ]]; then
 fi
 
 echo
-echo "==> Forcing link speed to 100G on $MST_DEV"
-mlxlink -d "$MST_DEV" --speeds 100G --link_mode_force
+echo "==> Forcing 100G, full duplex, autoneg off on $IFACE"
+ethtool -s "$IFACE" speed 100000
+# The driver bounces the port after this change. Give the old carrier state
+# a moment to drop so wait_for_carrier does not return on a stale "1".
+sleep 2
 
 echo
 echo "==> Bringing up interface $IFACE"
 ip link set dev "$IFACE" up
 
-# The port must actually be link-up before --fec can be applied.
-if ! wait_for_carrier "$IFACE" "$LINK_TIMEOUT"; then
-    echo >&2
-    echo "Link on $IFACE did not come up within ${LINK_TIMEOUT}s." >&2
-    echo "Current mlxlink status for diagnosis:" >&2
-    mlxlink -d "$MST_DEV" >&2 || true
-    exit 1
-fi
+wait_for_carrier "$IFACE" "$LINK_TIMEOUT" || fail_no_link
 
 echo
-echo "==> Configuring FEC ($FEC_MODE) on $MST_DEV"
-mlxlink -d "$MST_DEV" --fec "$FEC_MODE"
+echo "==> Configuring FEC ($FEC_MODE) on $IFACE"
+ethtool --set-fec "$IFACE" encoding "$FEC_MODE"
+sleep 2
+
+# A FEC change can bounce the link again.
+wait_for_carrier "$IFACE" "$LINK_TIMEOUT" || fail_no_link
 
 echo
 echo "==> Final link status"
-mlxlink -d "$MST_DEV"
+link_status="$(mlxlink -d "$MST_DEV")"
+echo "$link_status"
+ethtool --show-fec "$IFACE" || true
 
 echo
 echo "==> Interface status"
 ip link show dev "$IFACE"
 
-echo
-echo Done.
+# Verify that the port is really in forced mode and not just parallel-detected.
+an_line="$(grep -i 'Auto Negotiation' <<<"$link_status" || true)"
+if [[ "$an_line" != *FORCE* ]]; then
+    echo >&2
+    echo "WARNING: mlxlink does not report forced mode ($an_line)." >&2
+    echo "The link may be up via auto-negotiation/parallel detect instead of" >&2
+    echo "the forced 100G setting this script is meant to apply." >&2
+    exit 1
+fi
